@@ -1,0 +1,28 @@
+# 로컬 개발용 - MySQL만 띄운다 (Django는 로컬에서 python manage.py runserver)
+# 운영(해달 서버)은 docker-compose.prod.yml 사용
+#
+# 실행: docker compose up -d   →  .env에 DB_NAME=haedal / DB_USER=haedal / DB_PASSWORD=haedal-local-password
+# 종료: docker compose down     (데이터는 볼륨에 유지, 초기화는 down -v)
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: haedal-db-dev   # 운영 compose의 haedal-db와 이름이 겹치지 않게
+    environment:
+      MYSQL_DATABASE: haedal
+      MYSQL_USER: haedal
+      MYSQL_PASSWORD: haedal-local-password
+      MYSQL_ROOT_PASSWORD: haedal-local-root
+    ports:
+      - "3306:3306"
+    volumes:
+      - haedal-db-dev-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  haedal-db-dev-data:
