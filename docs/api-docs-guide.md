@@ -90,10 +90,10 @@ python manage.py spectacular --validate --file schema.yml
    `.env`:
 
    ```
-   DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,192.168.0.15
+   DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,<내 PC IP>
    ```
 
-   `192.168.0.15` 자리에는 `ipconfig`로 확인한 내 PC의 IP를 넣습니다.
+   `<내 PC IP>` 자리에는 `ipconfig`로 확인한 내 PC의 IP를 넣습니다.
 
 2. 모든 네트워크 인터페이스에서 요청을 받도록 실행합니다.
 
@@ -101,7 +101,7 @@ python manage.py spectacular --validate --file schema.yml
    python manage.py runserver 0.0.0.0:8000
    ```
 
-3. 프론트엔드 엔지니어는 `http://192.168.0.15:8000/api/docs/`로 접속합니다.
+3. 프론트엔드 엔지니어는 `http://<내 PC IP>:8000/api/docs/`로 접속합니다.
 
 - 처음 실행할 때 Windows 방화벽 팝업이 뜨면 "개인 네트워크 허용"을 선택합니다.
 - 내 PC가 켜져 있고 서버가 실행 중일 때만 접속됩니다.
