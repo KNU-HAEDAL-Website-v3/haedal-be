@@ -172,3 +172,12 @@ cython_debug/
 .idea/
 
 # End of https://www.toptal.com/developers/gitignore/api/django
+
+# Book Data in Club
+assets/
+
+# superpowers 설계·계획 문서 (로컬 전용)
+docs/superpowers/
+
+# collectstatic 결과 (컨테이너 빌드 시 생성)
+staticfiles/

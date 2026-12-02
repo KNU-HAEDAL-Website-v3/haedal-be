@@ -25,27 +25,32 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: don't run with debug turned on in production!
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError("DJANGO_SECRET_KEY가 .env에 설정되지 않았습니다.")
+
+def _require_env(name: str) -> str:
+    """필수 환경변수 - 없거나 빈 값이면 즉시 실패."""
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"{name}가 .env에 설정되지 않았습니다.")
+    return value
+
+
+def _env_list(name: str, default: str) -> list[str]:
+    """쉼표로 구분된 환경변수 → 리스트 (공백 제거, 빈 항목 제외). 비어 있으면 default 사용."""
+    raw = os.getenv(name) or default
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+SECRET_KEY = _require_env("DJANGO_SECRET_KEY")
 
 DEBUG = os.getenv("DJANGO_DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 
-# Templates definition
-TEMPLATES = [{
-    "BACKEND": "django.template.backends.django.DjangoTemplates",
-    "DIRS": [BASE_DIR / "templates"],
-    "APP_DIRS": True,
-    "OPTIONS": {"context_processors": [
-        "django.template.context_processors.request",
-        "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
-    ]},
-}]
+# admin 로그인 등 https 오리진에서의 POST 허용 (예: https://api.<도메인>)
+CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
-STATICFILES_DIRS = [BASE_DIR / "static"]
+# Cloudflare(TLS 종단) → nginx 뒤에서 원래 요청이 https였음을 인식
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Application definition
 
@@ -58,13 +63,16 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "accounts",
     "books",
     "loans"
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -100,16 +108,28 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "HAEDAL API",
     "DESCRIPTION": "HAEDAL 웹사이트 백엔드 API",
     "VERSION": "1.0.0",
-    "SERVE_INCLUDE_SCHEMA": False,  # Swagger UI 목록에 schema 엔드포인트 자체를 숨김
+    "SERVE_INCLUDE_SCHEMA": False,      # Swagger UI 목록에 schema 엔드포인트 자체를 숨김
+    "COMPONENT_SPLIT_REQUEST": True,    # 요청-응답 스키마 분리 → 타입 생성 정확
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,   # 새로고침해도 입력한 인증 토큰 유지
+        "fitter": True,                 # 엔드포인트 검색창 표시
+    }
 }
+
+CORS_ALLOWED_ORIGINS = _env_list("DJANGO_CORS_ORIGINS", "http://localhost:3000")
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": "django.db.backends.mysql",
+        "HOST": os.getenv("DB_HOST") or "localhost",
+        "PORT": os.getenv("DB_PORT") or "3306",
+        "NAME": _require_env("DB_NAME"),
+        "USER": _require_env("DB_USER"),
+        "PASSWORD": _require_env("DB_PASSWORD"),
+        "OPTIONS": {"charset": "utf8mb4"},
     }
 }
 
@@ -150,6 +170,12 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic 결과 - whitenoise가 서빙
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 
 # Email
