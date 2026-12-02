@@ -35,10 +35,11 @@ services:
     container_name: haedal-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      # :? = 값이 비면 compose가 컨테이너·볼륨을 만들기 전에 중단 (빈 값으로 볼륨이 초기화되면 앱 사용자가 없는 DB가 남음)
+      MYSQL_DATABASE: ${DB_NAME:?.env에 DB_NAME이 필요합니다}
+      MYSQL_USER: ${DB_USER:?.env에 DB_USER가 필요합니다}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD가 필요합니다}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env에 DB_ROOT_PASSWORD가 필요합니다}
     ports:
       - "127.0.0.1:13306:3306"   # 서버 루프백 전용 - SSH 터널로만 접속. LAN·외부 노출 없음 (ondal-db는 15432)
     volumes:

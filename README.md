@@ -10,7 +10,8 @@
 # 1. MySQL 띄우기 (최초 1회 이후엔 데이터 재사용)
 docker compose up -d
 
-# 2. 환경변수 - .env.example 참고. 최소: DJANGO_SECRET_KEY, DB_NAME=haedal, DB_USER=haedal, DB_PASSWORD=haedal-local-password
+# 2. 환경변수 - .env.example 참고. 최소: DJANGO_SECRET_KEY, DJANGO_DEBUG=True, DB_NAME=haedal, DB_USER=haedal, DB_PASSWORD=haedal-local-password
+#    (DJANGO_DEBUG가 False면 정적 파일 manifest가 없어 admin이 500)
 cp .env.example .env
 
 # 3. 의존성 설치·마이그레이션·실행
@@ -80,4 +81,6 @@ server {
 
 - `docker compose down -v`는 **DB 볼륨까지 삭제**한다. DB만 초기화할 때도 이름을 확인하고 지울 것: `sudo docker volume ls`
 - `DB_NAME`/`DB_USER`/`DB_PASSWORD`는 MySQL 볼륨이 **처음 만들어질 때만** 적용된다. 이후 `.env`에서 바꾸면 앱이 접속하지 못하므로, 비밀번호 변경은 MySQL 안에서 `ALTER USER` 후 `.env`를 맞춘다
+- `DB_NAME`/`DB_USER`/`DB_PASSWORD`/`DB_ROOT_PASSWORD`가 비어 있으면 `docker compose`가 시작 전에 중단된다. 그 전에 빈 값으로 이미 기동한 적이 있다면 볼륨에 앱 사용자가 없으므로 DB 볼륨을 지우고 다시 띄워야 한다
+- 비밀번호에 `$` 문자는 피할 것 - compose가 변수로 해석해 앱과 DB가 다른 값을 쓰게 될 수 있다
 - `ngx_to_srv` 네트워크가 없으면 기동 실패 → `0-haedal-infra`의 nginx를 먼저 띄울 것
