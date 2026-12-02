@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.superpowers
+db.sqlite3
+assets/
+**/__pycache__
+venv/
+.venv/
+staticfiles/
+docs/
+tests/
